@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>무한의 계단 // INFINITE STAIRS 아케이드 웹게임</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #090d16;
+      font-family: 'Inter', sans-serif;
+      color: #f8fafc;
+      touch-action: none;
+    }
+    .font-arcade {
+      font-family: 'Black Han Sans', 'Inter', sans-serif;
+      letter-spacing: 0.03em;
+    }
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* 아케이드 입체 버튼 */
+    .arcade-btn {
+      transition: transform 0.06s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.12s ease;
+    }
+    .arcade-btn:hover {
+      filter: brightness(1.06);
+    }
+    .arcade-btn:active, .arcade-btn-pressed {
+      transform: translateY(5px) scale(0.975) !important;
+      filter: brightness(1.12);
+    }
+    .key-cap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 5px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      font-weight: 900;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body class="relative w-full h-full overflow-hidden bg-[#090d16]">
+
+  <!-- ==================== 1. 메인 게임 캔버스 ==================== -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- ==================== 2. 상단 아케이드 사이트 헤더 ==================== -->
+  <header id="site-header" class="fixed top-0 left-0 right-0 z-30 bg-slate-950/85 backdrop-blur-md border-b border-white/15 px-3 sm:px-6 py-2.5">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
+      <!-- 좌측: 브랜드 로고 & 홈 복귀 -->
+      <button id="btn-logo-home" type="button" class="flex items-center gap-2.5 text-left cursor-pointer group">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-400 via-rose-500 to-sky-400 p-[2px] shadow-lg">
+          <div class="w-full h-full rounded-[10px] bg-slate-950 flex items-center justify-center text-lg sm:text-xl">
+            🪜
+          </div>
+        </div>
+        <div>
+          <div class="font-arcade text-lg sm:text-xl text-white leading-none group-hover:text-amber-300 transition">
+            무한의 계단
+          </div>
+          <div class="text-[10px] font-bold text-slate-400 tracking-wider uppercase mt-0.5 hidden sm:block">
+            INFINITE STAIRS ARCADE
+          </div>
+        </div>
+      </button>
+
+      <!-- 우측: 최고기록 · 코인 · 상점 버튼 · 사운드 토글 -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5">
+        <!-- 최고 기록 배지 -->
+        <div class="bg-slate-900/95 border border-amber-400/35 px-2.5 sm:px-3.5 py-1.5 rounded-xl flex items-center gap-1.5 shadow">
+          <span class="text-sm sm:text-base">🏆</span>
+          <div class="leading-none">
+            <div class="text-[9px] font-bold text-amber-300/90 uppercase">최고 기록</div>
+            <div id="header-best-score" class="font-arcade text-sm sm:text-base text-white mt-0.5">0F</div>
+          </div>
+        </div>
+
+        <!-- 보유 코인 배지 -->
+        <div class="bg-slate-900/95 border border-yellow-400/35 px-2.5 sm:px-3.5 py-1.5 rounded-xl flex items-center gap-1.5 shadow">
+          <span class="text-sm sm:text-base">🪙</span>
+          <div class="leading-none">
+            <div class="text-[9px] font-bold text-yellow-300/90 uppercase">코인</div>
+            <div id="header-coins" class="font-mono text-xs sm:text-sm font-black text-yellow-300 mt-0.5">0</div>
+          </div>
+        </div>
+
+        <!-- 상점 버튼 -->
+        <button id="btn-open-shop" type="button"
+          class="arcade-btn px-3 sm:px-4 py-2 rounded-xl bg-gradient-to-b from-amber-400 to-orange-500 border border-amber-200 shadow-[0_3px_0_#9a3412] text-slate-950 font-black text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer">
+          <span>🛍️</span>
+          <span>상점</span>
+        </button>
+
+        <!-- 사운드 토글 버튼 -->
+        <button id="btn-sound-toggle" type="button" title="효과음 켜기/끄기"
+          class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-900 hover:bg-slate-800 border border-white/15 flex items-center justify-center text-base sm:text-lg cursor-pointer transition">
+          <span id="sound-icon">🔊</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 3. 인게임 상태 오버레이 (1인용 층수/게이지 & 2인용 레이스 배너) ==================== -->
+  <div id="ingame-status-bar" class="fixed top-16 sm:top-[70px] left-0 right-0 z-20 pointer-events-none hidden px-3 sm:px-6">
+    <div class="max-w-3xl mx-auto flex flex-col items-center gap-2">
+      <!-- 1인용 층수 & 테마 카운터 -->
+      <div id="solo-counter-card" class="bg-slate-950/80 backdrop-blur-md border border-white/15 px-5 py-1.5 rounded-2xl shadow-xl text-center">
+        <div id="solo-theme-badge" class="text-[10px] font-black text-sky-300 tracking-widest uppercase">☀️ 낮 하늘 테마</div>
+        <div class="flex items-baseline justify-center gap-2 mt-0.5">
+          <span id="solo-step-value" class="font-arcade text-3xl sm:text-4xl text-white leading-none">0</span>
+          <span class="text-xs font-black text-amber-300">F</span>
+          <span id="solo-combo-badge" class="hidden ml-1 px-2 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-[11px] font-black text-rose-300">0 COMBO</span>
+        </div>
+      </div>
+
+      <!-- 1인용 제한 시간 게이지 -->
+      <div id="solo-timer-wrap" class="w-full max-w-md bg-slate-950/85 backdrop-blur-sm p-1.5 rounded-full border border-white/20 shadow-lg">
+        <div class="w-full h-3.5 sm:h-4 bg-slate-800 rounded-full overflow-hidden relative">
+          <div id="solo-timer-fill" class="h-full w-full rounded-full bg-gradient-to-r from-emerald-400 via-lime-400 to-amber-300 transition-[width] duration-75"></div>
+          <span class="absolute inset-0 flex items-center justify-center text-[10px] font-black text-slate-950 tracking-wider uppercase">TIME LIMIT GAUGE</span>
+        </div>
+      </div>
+
+      <!-- 2인용 레이스 상단 안내 배너 -->
+      <div id="versus-top-banner" class="hidden bg-slate-950/85 backdrop-blur-md border border-amber-400/45 px-4 py-1.5 rounded-2xl shadow-xl text-center">
+        <div class="text-[10px] font-black text-amber-300 tracking-widest uppercase">🏁 2P SPLIT RACE · 100F</div>
+        <div class="text-xs sm:text-sm font-black text-white">100계단 먼저 도달 또는 끝까지 생존!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. 대형 터치/마우스 조작 버튼 (1인용 모드) ==================== -->
+  <div id="solo-touch-controls" class="fixed bottom-4 left-3 right-3 sm:bottom-6 sm:left-6 sm:right-6 z-20 pointer-events-none hidden">
+    <div class="max-w-2xl mx-auto grid grid-cols-2 gap-3 sm:gap-6">
+      <button id="touch-btn-turn" type="button"
+        class="pointer-events-auto arcade-btn h-20 sm:h-24 rounded-3xl bg-gradient-to-b from-rose-500 to-rose-600 border-2 border-rose-300 shadow-[0_7px_0_#9f1239,0_14px_24px_rgba(0,0,0,0.45)] flex flex-col items-center justify-center text-white cursor-pointer">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl sm:text-3xl">🔄</span>
+          <span class="font-arcade text-xl sm:text-2xl">방향 전환</span>
+        </div>
+        <div class="mt-1 flex items-center gap-1 text-[11px] font-bold text-rose-100">
+          <span class="key-cap">←</span><span class="key-cap">→</span> <span class="key-cap">A</span><span class="key-cap">D</span>
+        </div>
+      </button>
+
+      <button id="touch-btn-climb" type="button"
+        class="pointer-events-auto arcade-btn h-20 sm:h-24 rounded-3xl bg-gradient-to-b from-sky-400 to-blue-600 border-2 border-sky-200 shadow-[0_7px_0_#1e3a8a,0_14px_24px_rgba(0,0,0,0.45)] flex flex-col items-center justify-center text-white cursor-pointer">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl sm:text-3xl">⬆️</span>
+          <span class="font-arcade text-xl sm:text-2xl">오르기</span>
+        </div>
+        <div class="mt-1 flex items-center gap-1 text-[11px] font-bold text-sky-100">
+          <span class="key-cap">↑</span> <span class="key-cap">W</span> <span class="key-cap">SPACE</span>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 5. 2인용 대결 조작키 가이드 ==================== -->
+  <div id="versus-key-guide" class="fixed bottom-3 left-3 right-3 z-20 pointer-events-none hidden">
+    <div class="max-w-4xl mx-auto grid grid-cols-2 gap-3 text-center">
+      <div class="bg-slate-950/85 backdrop-blur-md border border-rose-500/45 py-2 px-3 rounded-2xl shadow-lg">
+        <div class="text-xs font-black text-rose-400">1P (왼쪽 화면)</div>
+        <div class="text-[11px] sm:text-xs font-bold text-slate-200 mt-0.5">
+          <span class="key-cap">A</span> 방향전환 · <span class="key-cap">D</span> / <span class="key-cap">W</span> 오르기
+        </div>
+      </div>
+      <div class="bg-slate-950/85 backdrop-blur-md border border-sky-500/45 py-2 px-3 rounded-2xl shadow-lg">
+        <div class="text-xs font-black text-sky-400">2P (오른쪽 화면)</div>
+        <div class="text-[11px] sm:text-xs font-bold text-slate-200 mt-0.5">
+          <span class="key-cap">←</span> 방향전환 · <span class="key-cap">→</span> / <span class="key-cap">↑</span> 오르기
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 6. 상점 모달 (캐릭터 스킨 & 배경 테마 해금/선택) ==================== -->
+  <div id="shop-modal" class="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div class="w-full max-w-2xl bg-slate-900 border-2 border-slate-700 rounded-3xl shadow-2xl overflow-hidden my-auto">
+      <div class="h-2 w-full bg-gradient-to-r from-amber-400 via-yellow-300 to-orange-500"></div>
+      <div class="p-5 sm:p-6 space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3.5">
+          <div>
+            <span class="text-[10px] font-black uppercase tracking-widest text-amber-400">ARCADE ITEM SHOP</span>
+            <h2 class="font-arcade text-2xl sm:text-3xl text-white mt-0.5">스킨 &amp; 배경 테마 상점</h2>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="bg-slate-950 border border-amber-400/40 px-3.5 py-1.5 rounded-xl text-sm font-black text-amber-300">
+              🪙 <span id="shop-coin-count">0</span>
+            </div>
+            <button id="btn-close-shop" type="button"
+              class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-black text-white cursor-pointer">
+              닫기
+            </button>
+          </div>
+        </div>
+
+        <div id="shop-feedback" class="hidden px-4 py-2 rounded-xl text-xs font-bold border"></div>
+
+        <!-- 탭 전환: 캐릭터 스킨 / 배경 테마 -->
+        <div class="flex gap-2">
+          <button id="tab-skins" type="button"
+            class="flex-1 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs sm:text-sm cursor-pointer">
+            🏃 캐릭터 스킨 (4종)
+          </button>
+          <button id="tab-themes" type="button"
+            class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white font-black text-xs sm:text-sm cursor-pointer">
+            🌅 배경 테마 해금 (4종)
+          </button>
+        </div>
+
+        <div id="shop-items-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[52vh] overflow-y-auto pr-1">
+          <!-- JS에서 스킨 또는 배경 테마 카드 렌더링 -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 7. 로비(캐릭터 선택/모드 시작) & 게임오버 오버레이 ==================== -->
+  <div id="lobby-modal" class="fixed inset-0 z-20 pt-14 flex items-center justify-center p-3 sm:p-6 overflow-y-auto pointer-events-none">
+    <div id="lobby-card" class="pointer-events-auto w-full max-w-xl bg-slate-900/92 backdrop-blur-md border-2 border-slate-700/90 rounded-3xl shadow-2xl overflow-hidden my-auto">
+      <div class="h-2 w-full bg-gradient-to-r from-sky-400 via-amber-400 to-rose-500"></div>
+
+      <!-- ===== 로비 메인 화면 ===== -->
+      <div id="lobby-screen-main" class="p-5 sm:p-7 space-y-5">
+        <div class="text-center space-y-1">
+          <span class="px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-sky-400/15 text-sky-300 border border-sky-400/35">
+            ENDLESS CLIMBING CHALLENGE
+          </span>
+          <h1 class="font-arcade text-3xl sm:text-5xl text-white pt-1">
+            무한의 <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-rose-400 to-sky-400">계단</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-300">
+            계단 방향에 맞춰 타이밍을 잡으세요! 100계단마다 하늘이 바뀝니다.
+          </p>
+        </div>
+
+        <!-- 기본 4종 캐릭터 프리뷰 및 선택 -->
+        <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-black text-slate-200">캐릭터 선택</span>
+            <span id="lobby-selected-skin-name" class="font-extrabold text-emerald-400">회사원</span>
+          </div>
+          <div id="lobby-skin-grid" class="grid grid-cols-4 gap-2">
+            <!-- JS에서 4종 캐릭터 프리뷰 카드 렌더링 -->
+          </div>
+        </div>
+
+        <!-- 게임 모드 선택 버튼 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button id="btn-play-solo" type="button"
+            class="arcade-btn p-4 rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 border-2 border-amber-200 shadow-[0_6px_0_#b45309] text-slate-950 text-left cursor-pointer">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[10px] font-black uppercase bg-black/15 px-2 py-0.5 rounded">1P RECORD</span>
+              <span class="text-xl">🏆</span>
+            </div>
+            <div class="font-arcade text-xl sm:text-2xl">1인 기록 도전</div>
+            <div class="text-xs font-bold opacity-85 mt-0.5">최고 기록 &amp; 코인 획득 도전</div>
+          </button>
+
+          <button id="btn-play-versus" type="button"
+            class="arcade-btn p-4 rounded-2xl bg-gradient-to-b from-sky-400 to-indigo-600 border-2 border-sky-200 shadow-[0_6px_0_#1e1b4b] text-white text-left cursor-pointer">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[10px] font-black uppercase bg-white/20 px-2 py-0.5 rounded">2P DUEL</span>
+              <span class="text-xl">⚔️</span>
+            </div>
+            <div class="font-arcade text-xl sm:text-2xl">2인용 대결 모드</div>
+            <div class="text-xs font-bold text-sky-100 mt-0.5">한 키보드 좌우 분할 100F 대결</div>
+          </button>
+        </div>
+
+        <!-- 조작키 간단 안내 -->
+        <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2">
+          <span><strong class="text-rose-400">방향전환+오르기:</strong> ←/→, A/D, 좌측 버튼</span>
+          <span><strong class="text-sky-400">오르기:</strong> ↑, W, Space, 우측 버튼</span>
+        </div>
+      </div>
+
+      <!-- ===== 게임오버 / 2인용 결과 화면 ===== -->
+      <div id="lobby-screen-gameover" class="hidden p-6 sm:p-8 text-center space-y-5">
+        <div>
+          <span id="go-badge" class="px-3 py-1 rounded-full text-xs font-black uppercase tracking-widest bg-rose-500/20 text-rose-300 border border-rose-500/40">GAME OVER</span>
+          <h2 id="go-title" class="font-arcade text-3xl sm:text-5xl text-white mt-2">추락했습니다!</h2>
+          <p id="go-desc" class="text-xs sm:text-sm text-slate-400 mt-1">다음 계단을 놓쳤습니다.</p>
+        </div>
+
+        <!-- 1인용 결과 -->
+        <div id="go-solo-panel" class="bg-slate-950 border border-slate-800 rounded-2xl p-4 sm:p-5 max-w-sm mx-auto space-y-3">
+          <div class="flex justify-around items-center">
+            <div>
+              <div class="text-xs font-bold text-slate-400">도달 층수</div>
+              <div id="go-score" class="font-arcade text-4xl text-amber-300 mt-0.5">0F</div>
+            </div>
+            <div class="h-10 w-px bg-slate-800"></div>
+            <div>
+              <div class="text-xs font-bold text-slate-400">최고 기록</div>
+              <div id="go-best" class="font-arcade text-4xl text-emerald-400 mt-0.5">0F</div>
+            </div>
+          </div>
+          <div id="go-new-record" class="hidden py-1 px-3 rounded-full bg-amber-400/20 text-amber-300 text-xs font-black inline-block">
+            🎉 신기록 달성!
+          </div>
+          <div class="text-xs font-bold text-slate-300 pt-2 border-t border-slate-800">
+            이번 판 획득 코인: <span id="go-earned-coins" class="text-amber-300 font-black">+0</span> 🪙
+          </div>
+        </div>
+
+        <!-- 2인용 결과 -->
+        <div id="go-versus-panel" class="hidden bg-slate-950 border border-slate-800 rounded-2xl p-4 sm:p-5 max-w-md mx-auto">
+          <div class="grid grid-cols-2 gap-3">
+            <div class="p-3 rounded-xl bg-rose-950/30 border border-rose-500/40">
+              <div class="text-xs font-black text-rose-400">1P (왼쪽)</div>
+              <div id="go-p1-score" class="font-arcade text-3xl text-white mt-1">0F</div>
+              <div id="go-p1-status" class="text-[11px] font-bold text-slate-300 mt-0.5">완주</div>
+            </div>
+            <div class="p-3 rounded-xl bg-sky-950/30 border border-sky-500/40">
+              <div class="text-xs font-black text-sky-400">2P (오른쪽)</div>
+              <div id="go-p2-score" class="font-arcade text-3xl text-white mt-1">0F</div>
+              <div id="go-p2-status" class="text-[11px] font-bold text-slate-300 mt-0.5">완주</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3">
+          <button id="btn-go-retry" type="button"
+            class="arcade-btn flex-1 py-3.5 rounded-2xl bg-gradient-to-b from-emerald-400 to-emerald-600 border-2 border-emerald-200 shadow-[0_5px_0_#065f46] text-slate-950 font-black text-base cursor-pointer">
+            🔄 다시 하기 (Enter / Space)
+          </button>
+          <button id="btn-go-lobby" type="button"
+            class="arcade-btn sm:w-36 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm cursor-pointer">
+            🏠 로비로
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 8. 무한의 계단 게임 스크립트 ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =======================================================================
+      // 1. 스킨 및 배경 테마 데이터 정의
+      // =======================================================================
+      const SKINS = [
+        { id: 'businessman', name: '회사원', price: 0, body: '#1e293b', head: '#fed7aa', accent: '#ef4444' },
+        { id: 'cat', name: '고양이', price: 0, body: '#f97316', head: '#fb923c', accent: '#fef08a' },
+        { id: 'ninja', name: '닌자', price: 0, body: '#18181b', head: '#27272a', accent: '#e11d48' },
+        { id: 'robot', name: '로봇', price: 0, body: '#38bdf8', head: '#94a3b8', accent: '#facc15' },
+        { id: 'gold_king', name: '황금 왕관', price: 150, body: '#ca8a04', head: '#fef08a', accent: '#f43f5e' },
+        { id: 'cyber_neon', name: '사이버 네온', price: 250, body: '#6d28d9', head: '#22d3ee', accent: '#f472b6' }
+      ];
+
+      const SKY_THEMES = [
+        {
+          id: 'day', name: '☀️ 낮 하늘', price: 0,
+          top: [56, 189, 248], bottom: [186, 230, 253],
+          stairTop: '#f8fafc', stairFront: '#94a3b8', stairSide: '#64748b', stars: false
+        },
+        {
+          id: 'sunset', name: '🌇 노을 하늘', price: 100,
+          top: [124, 58, 237], bottom: [251, 146, 60],
+          stairTop: '#fef3c7', stairFront: '#d97706', stairSide: '#92400e', stars: false
+        },
+        {
+          id: 'night', name: '🌙 밤 하늘', price: 180,
+          top: [15, 23, 42], bottom: [30, 58, 138],
+          stairTop: '#e0f2fe', stairFront: '#0284c7', stairSide: '#075985', stars: true
+        },
+        {
+          id: 'space', name: '🚀 우주 테마', price: 300,
+          top: [9, 6, 24], bottom: [49, 16, 82],
+          stairTop: '#f5d0fe', stairFront: '#c026d3', stairSide: '#701a75', stars: true
+        }
+      ];
+
+      // =======================================================================
+      // 2. localStorage 저장 및 동기화
+      // =======================================================================
+      const STORAGE_KEY = 'infinite_stairs_webgame_save_v1';
+      const SAVE = {
+        bestScore: 0,
+        coins: 0,
+        selectedSkin: 'businessman',
+        unlockedSkins: ['businessman', 'cat', 'ninja', 'robot'],
+        preferredTheme: 'auto', // 'auto' | 'day' | 'sunset' | 'night' | 'space'
+        unlockedThemes: ['day']
+      };
+
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const d = JSON.parse(raw);
+            if (typeof d.bestScore === 'number') SAVE.bestScore = d.bestScore;
+            if (typeof d.coins === 'number') SAVE.coins = d.coins;
+            if (typeof d.selectedSkin === 'string') SAVE.selectedSkin = d.selectedSkin;
+            if (Array.isArray(d.unlockedSkins)) {
+              SAVE.unlockedSkins = Array.from(new Set([...SAVE.unlockedSkins, ...d.unlockedSkins]));
+            }
+            if (typeof d.preferredTheme === 'string') SAVE.preferredTheme = d.preferredTheme;
+            if (Array.isArray(d.unlockedThemes)) {
+              SAVE.unlockedThemes = Array.from(new Set([...SAVE.unlockedThemes, ...d.unlockedThemes]));
+            }
+          }
+        } catch (e) {}
+        syncHeaderStats();
+      }
+
+      function saveData() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(SAVE));
+        } catch (e) {}
+        syncHeaderStats();
+      }
+
+      function syncHeaderStats() {
+        document.getElementById('header-best-score').textContent = `${SAVE.bestScore}F`;
+        document.getElementById('header-coins').textContent = SAVE.coins;
+        document.getElementById('shop-coin-count').textContent = SAVE.coins;
+      }
+
+      // =======================================================================
+      // 3. Web Audio API 합성 사운드 엔진
+      // =======================================================================
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+        ensure() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+        playStep(combo = 0, turned = false) {
+          if (this.muted) return;
+          this.ensure();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const semitone = Math.min(36, Math.max(0, combo));
+          const freq = (turned ? 360 : 310) * Math.pow(1.026, semitone);
+
+          osc.type = turned ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.36, now + 0.065);
+
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        }
+        playFanfare(isHundred = false) {
+          if (this.muted) return;
+          this.ensure();
+          if (!this.ctx) return;
+
+          const notes = isHundred ? [523.25, 659.25, 783.99, 1046.5] : [440, 554.37, 659.25];
+          notes.forEach((freq, idx) => {
+            const t = this.ctx.currentTime + idx * 0.065;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.2, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.29);
+          });
+        }
+        playGameOver() {
+          if (this.muted) return;
+          this.ensure();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(460, now);
+          osc.frequency.exponentialRampToValueAtTime(75, now + 0.42);
+
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.45);
+        }
+      }
+      const sound = new SoundEngine();
+
+      // =======================================================================
+      // 4. 캐릭터 스프라이트 렌더러 (6종 스킨 지원)
+      // =======================================================================
+      function drawSkinCharacter(ctx, skinId, x, y, dir, hop = 0, fallAngle = 0, step = 0) {
+        ctx.save();
+        ctx.translate(x, y - hop);
+        if (fallAngle !== 0) ctx.rotate(fallAngle);
+        ctx.scale(dir, 1);
+
+        const skin = SKINS.find(s => s.id === skinId) || SKINS[0];
+        const swing = (step % 2 === 0) ? 5 : -5;
+
+        // 그림자
+        if (fallAngle === 0 && hop < 18) {
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+          ctx.beginPath();
+          ctx.ellipse(0, hop + 2, 15, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 다리
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-8 + swing, -10, 6, 10);
+        ctx.fillRect(2 - swing, -10, 6, 10);
+
+        // 몸통
+        ctx.fillStyle = skin.body;
+        ctx.beginPath();
+        ctx.roundRect(-12, -30, 24, 21, 5);
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#0f172a';
+        ctx.stroke();
+
+        // 악센트 포인트
+        ctx.fillStyle = skin.accent;
+        ctx.fillRect(1, -28, 3.5, 11);
+
+        // 머리
+        ctx.fillStyle = skin.head;
+        ctx.beginPath();
+        ctx.roundRect(-13, -53, 26, 24, 7);
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#0f172a';
+        ctx.stroke();
+
+        // 스킨별 개성 디테일
+        if (skin.id === 'cat') {
+          ctx.fillStyle = skin.head;
+          ctx.beginPath();
+          ctx.moveTo(-11, -52); ctx.lineTo(-7, -63); ctx.lineTo(-1, -52);
+          ctx.moveTo(2, -52); ctx.lineTo(7, -63); ctx.lineTo(11, -52);
+          ctx.fill();
+          ctx.stroke();
+        } else if (skin.id === 'ninja') {
+          ctx.fillStyle = '#fecdd3';
+          ctx.fillRect(-3, -44, 15, 6);
+          ctx.fillStyle = skin.accent;
+          ctx.fillRect(-13, -49, 26, 4);
+        } else if (skin.id === 'robot') {
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(0, -53); ctx.lineTo(0, -62);
+          ctx.stroke();
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.arc(0, -63, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (skin.id === 'gold_king') {
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath();
+          ctx.moveTo(-11, -53); ctx.lineTo(-9, -64); ctx.lineTo(-3, -57);
+          ctx.lineTo(0, -66); ctx.lineTo(4, -57); ctx.lineTo(10, -64); ctx.lineTo(11, -53);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (skin.id === 'cyber_neon') {
+          ctx.fillStyle = '#22d3ee';
+          ctx.fillRect(-2, -45, 14, 6);
+        }
+
+        // 눈
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(5, -42, 3.5, 4.5);
+
+        ctx.restore();
+      }
+
+      // =======================================================================
+      // 5. 계단 생성 & 플레이어 상태 관리
+      // =======================================================================
+      const STAIR_DX = 64;
+      const STAIR_DY = 38;
+      const STAIR_W = 68;
+      const STAIR_H = 18;
+      const RACE_GOAL = 100;
+
+      function createClimber({ id, skinId, isVersus = false }) {
+        const climber = {
+          id,
+          skinId,
+          isVersus,
+          stairs: [{ x: 0, y: 0, dir: 1, coin: false, collected: false }],
+          step: 0,
+          gridX: 0,
+          gridY: 0,
+          dir: 1,
+          energy: 100,
+          maxEnergy: 100,
+          alive: true,
+          finished: false,
+          failReason: '',
+          camX: 0,
+          camY: 0,
+          hopTimer: 0,
+          fallTimer: 0,
+          fallVy: 0,
+          fallDx: 0,
+          fallDy: 0,
+          fallAngle: 0,
+          combo: 0,
+          lastStepMs: 0,
+          earnedCoins: 0,
+          particles: [],
+          popups: []
+        };
+        generateStairsAhead(climber, 36);
+        return climber;
+      }
+
+      function generateStairsAhead(climber, ahead = 35) {
+        while (climber.stairs.length <= climber.step + ahead) {
+          const prev = climber.stairs[climber.stairs.length - 1];
+          const idx = climber.stairs.length;
+          let dir = prev.dir;
+          if (idx > 2 && Math.random() < 0.46) {
+            dir = -prev.dir;
+          }
+          const coin = idx > 2 && Math.random() < 0.2;
+          climber.stairs.push({
+            x: prev.x + dir,
+            y: prev.y + 1,
+            dir,
+            coin,
+            collected: false
+          });
+        }
+      }
+
+      function spawnBurst(climber, wx, wy, color, count = 8) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 40 + Math.random() * 130;
+          climber.particles.push({
+            x: wx, y: wy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 35,
+            life: 0.35 + Math.random() * 0.25,
+            size: 3 + Math.random() * 3,
+            color
+          });
+        }
+      }
+
+      function spawnPopup(climber, wx, wy, text, color = '#ffffff', scale = 1) {
+        climber.popups.push({
+          x: wx, y: wy, vy: -52,
+          text, color, scale, life: 0.75
+        });
+      }
+
+      // kind: 'TURN' (방향 전환 후 오르기) | 'CLIMB' (현재 방향으로 오르기)
+      function triggerClimbInput(climber, kind) {
+        if (!climber || !climber.alive || climber.finished) return;
+
+        const turned = kind === 'TURN';
+        if (turned) climber.dir = -climber.dir;
+
+        const nextX = climber.gridX + climber.dir;
+        const nextY = climber.gridY + 1;
+        const targetStair = climber.stairs[climber.step + 1];
+
+        if (targetStair && targetStair.x === nextX && targetStair.y === nextY) {
+          climber.step += 1;
+          climber.gridX = nextX;
+          climber.gridY = nextY;
+          climber.hopTimer = 0.12;
+
+          const now = performance.now();
+          climber.combo = (now - climber.lastStepMs < 700) ? climber.combo + 1 : 1;
+          climber.lastStepMs = now;
+
+          // 시간 게이지 회복
+          const gain = Math.max(9.5, 16.5 - climber.step * 0.015);
+          climber.energy = Math.min(climber.maxEnergy, climber.energy + gain);
+
+          const wx = climber.gridX * STAIR_DX;
+          const wy = -climber.gridY * STAIR_DY;
+
+          if (targetStair.coin && !targetStair.collected) {
+            targetStair.collected = true;
+            climber.earnedCoins += 1;
+            spawnBurst(climber, wx, wy - 14, '#facc15', 12);
+            spawnPopup(climber, wx, wy - 36, '+1 🪙', '#fde047', 1.05);
+          } else {
+            spawnBurst(climber, wx, wy, '#ffffff', 5);
+          }
+
+          if (climber.step % 100 === 0) {
+            sound.playFanfare(true);
+            spawnPopup(climber, wx, wy - 52, `🎉 ${climber.step}F 돌파!`, '#fbbf24', 1.35);
+            GAME.shakeTimer = 0.22;
+            GAME.shakeMag = 7;
+          } else if (climber.step % 50 === 0) {
+            sound.playFanfare(false);
+            spawnPopup(climber, wx, wy - 46, `🔥 ${climber.step}F!`, '#38bdf8', 1.2);
+          } else {
+            sound.playStep(climber.combo, turned);
+          }
+
+          generateStairsAhead(climber, 35);
+
+          if (climber.isVersus && climber.step >= RACE_GOAL) {
+            climber.finished = true;
+            sound.playFanfare(true);
+            evaluateVersusOutcome();
+          }
+        } else {
+          // 계단 미스 -> 추락
+          climber.gridX = nextX;
+          climber.gridY = nextY;
+          beginFall(climber, '발을 헛디뎌 계단 아래로 추락했습니다!');
+        }
+      }
+
+      function beginFall(climber, reason) {
+        if (!climber.alive) return;
+        climber.alive = false;
+        climber.failReason = reason;
+        climber.fallTimer = 0.72;
+        climber.fallVy = -190;
+        sound.playGameOver();
+        GAME.shakeTimer = 0.25;
+        GAME.shakeMag = 8;
+
+        const wx = climber.gridX * STAIR_DX;
+        const wy = -climber.gridY * STAIR_DY;
+        spawnBurst(climber, wx, wy - 20, '#fb7185', 16);
+        spawnPopup(climber, wx, wy - 42, '추락!', '#fb7185', 1.25);
+      }
+
+      // =======================================================================
+      // 6. 게임 모드 제어 & 화면 전환
+      // =======================================================================
+      const GAME = {
+        mode: 'LOBBY', // 'LOBBY' | 'SOLO' | 'VERSUS' | 'GAMEOVER'
+        lastMode: 'SOLO',
+        climbers: [],
+        shakeTimer: 0,
+        shakeMag: 0
+      };
+
+      function showLobbyMain() {
+        GAME.mode = 'LOBBY';
+        GAME.climbers = [createClimber({ id: 'bg', skinId: SAVE.selectedSkin, isVersus: false })];
+        document.getElementById('ingame-status-bar').classList.add('hidden');
+        document.getElementById('solo-touch-controls').classList.add('hidden');
+        document.getElementById('versus-key-guide').classList.add('hidden');
+        document.getElementById('lobby-modal').classList.remove('hidden');
+        document.getElementById('lobby-screen-gameover').classList.add('hidden');
+        document.getElementById('lobby-screen-main').classList.remove('hidden');
+        renderLobbySkins();
+      }
+
+      function startSoloMode() {
+        sound.ensure();
+        GAME.mode = 'SOLO';
+        GAME.lastMode = 'SOLO';
+        GAME.climbers = [createClimber({ id: 'solo', skinId: SAVE.selectedSkin, isVersus: false })];
+
+        document.getElementById('lobby-modal').classList.add('hidden');
+        document.getElementById('ingame-status-bar').classList.remove('hidden');
+        document.getElementById('solo-counter-card').classList.remove('hidden');
+        document.getElementById('solo-timer-wrap').classList.remove('hidden');
+        document.getElementById('solo-touch-controls').classList.remove('hidden');
+        document.getElementById('versus-top-banner').classList.add('hidden');
+        document.getElementById('versus-key-guide').classList.add('hidden');
+      }
+
+      function startVersusMode() {
+        sound.ensure();
+        GAME.mode = 'VERSUS';
+        GAME.lastMode = 'VERSUS';
+        const p2Skin = SKINS.find(s => s.id !== SAVE.selectedSkin && SAVE.unlockedSkins.includes(s.id)) || SKINS[1];
+        GAME.climbers = [
+          createClimber({ id: 'p1', skinId: SAVE.selectedSkin, isVersus: true }),
+          createClimber({ id: 'p2', skinId: p2Skin.id, isVersus: true })
+        ];
+
+        document.getElementById('lobby-modal').classList.add('hidden');
+        document.getElementById('ingame-status-bar').classList.remove('hidden');
+        document.getElementById('solo-counter-card').classList.add('hidden');
+        document.getElementById('solo-timer-wrap').classList.add('hidden');
+        document.getElementById('solo-touch-controls').classList.add('hidden');
+        document.getElementById('versus-top-banner').classList.remove('hidden');
+        document.getElementById('versus-key-guide').classList.remove('hidden');
+      }
+
+      function finishSoloGame(climber) {
+        GAME.mode = 'GAMEOVER';
+        const score = climber.step;
+        const isNew = score > SAVE.bestScore;
+        if (isNew) SAVE.bestScore = score;
+        SAVE.coins += climber.earnedCoins;
+        saveData();
+
+        document.getElementById('ingame-status-bar').classList.add('hidden');
+        document.getElementById('solo-touch-controls').classList.add('hidden');
+        document.getElementById('lobby-modal').classList.remove('hidden');
+        document.getElementById('lobby-screen-main').classList.add('hidden');
+        document.getElementById('lobby-screen-gameover').classList.remove('hidden');
+
+        document.getElementById('go-solo-panel').classList.remove('hidden');
+        document.getElementById('go-versus-panel').classList.add('hidden');
+
+        document.getElementById('go-badge').textContent = '1P RECORD RESULT';
+        document.getElementById('go-title').textContent = isNew ? '신기록 달성!' : '게임 오버!';
+        document.getElementById('go-desc').textContent = climber.failReason || '제한 시간이 종료되었습니다.';
+        document.getElementById('go-score').textContent = `${score}F`;
+        document.getElementById('go-best').textContent = `${SAVE.bestScore}F`;
+        document.getElementById('go-earned-coins').textContent = `+${climber.earnedCoins}`;
+        document.getElementById('go-new-record').classList.toggle('hidden', !isNew);
+      }
+
+      function evaluateVersusOutcome() {
+        if (GAME.mode !== 'VERSUS') return;
+        const [p1, p2] = GAME.climbers;
+        const p1Done = p1.finished || (!p1.alive && p1.fallTimer <= 0);
+        const p2Done = p2.finished || (!p2.alive && p2.fallTimer <= 0);
+
+        if (p1.finished || p2.finished || (p1Done && p2Done) || (p1Done && p2.step > p1.step) || (p2Done && p1.step > p2.step)) {
+          GAME.mode = 'GAMEOVER';
+          SAVE.coins += p1.earnedCoins + p2.earnedCoins;
+          saveData();
+
+          let title = '무승부!';
+          let desc = '동시에 승부가 결정되었습니다!';
+          if (p1.finished) {
+            title = '🏆 1P 승리!';
+            desc = `1P가 먼저 ${RACE_GOAL}계단을 돌파했습니다!`;
+          } else if (p2.finished) {
+            title = '🏆 2P 승리!';
+            desc = `2P가 먼저 ${RACE_GOAL}계단을 돌파했습니다!`;
+          } else if (!p1.alive && p2.alive) {
+            title = '🏆 2P 생존 승리!';
+            desc = '1P가 추락하고 2P가 살아남았습니다!';
+          } else if (!p2.alive && p1.alive) {
+            title = '🏆 1P 생존 승리!';
+            desc = '2P가 추락하고 1P가 살아남았습니다!';
+          } else if (p1.step > p2.step) {
+            title = '🏆 1P 기록 승리!';
+            desc = `${p1.step}F vs ${p2.step}F로 1P가 더 높이 올랐습니다!`;
+          } else if (p2.step > p1.step) {
+            title = '🏆 2P 기록 승리!';
+            desc = `${p2.step}F vs ${p1.step}F로 2P가 더 높이 올랐습니다!`;
+          }
+
+          document.getElementById('ingame-status-bar').classList.add('hidden');
+          document.getElementById('versus-key-guide').classList.add('hidden');
+          document.getElementById('lobby-modal').classList.remove('hidden');
+          document.getElementById('lobby-screen-main').classList.add('hidden');
+          document.getElementById('lobby-screen-gameover').classList.remove('hidden');
+
+          document.getElementById('go-solo-panel').classList.add('hidden');
+          document.getElementById('go-versus-panel').classList.remove('hidden');
+
+          document.getElementById('go-badge').textContent = '2P DUEL RESULT';
+          document.getElementById('go-title').textContent = title;
+          document.getElementById('go-desc').textContent = desc;
+          document.getElementById('go-p1-score').textContent = `${p1.step}F`;
+          document.getElementById('go-p1-status').textContent = p1.finished ? '🎉 100F 완주!' : (p1.alive ? '생존' : '추락');
+          document.getElementById('go-p2-score').textContent = `${p2.step}F`;
+          document.getElementById('go-p2-status').textContent = p2.finished ? '🎉 100F 완주!' : (p2.alive ? '생존' : '추락');
+        }
+      }
+
+      // =======================================================================
+      // 7. 키보드 & 터치/마우스 컨트롤 바인딩
+      // =======================================================================
+      function pulseButton(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add('arcade-btn-pressed');
+        setTimeout(() => el.classList.remove('arcade-btn-pressed'), 85);
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
+
+        if (GAME.mode === 'GAMEOVER') {
+          if (e.code === 'Enter' || e.code === 'Space') {
+            e.preventDefault();
+            if (GAME.lastMode === 'VERSUS') startVersusMode();
+            else startSoloMode();
+          }
+          return;
+        }
+
+        if (GAME.mode === 'SOLO') {
+          const c = GAME.climbers[0];
+          if (!c) return;
+          if (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'KeyA' || e.code === 'KeyD') {
+            e.preventDefault();
+            pulseButton('touch-btn-turn');
+            triggerClimbInput(c, 'TURN');
+          } else if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+            e.preventDefault();
+            pulseButton('touch-btn-climb');
+            triggerClimbInput(c, 'CLIMB');
+          }
+        } else if (GAME.mode === 'VERSUS') {
+          const [p1, p2] = GAME.climbers;
+          if (e.code === 'KeyA') {
+            e.preventDefault();
+            triggerClimbInput(p1, 'TURN');
+          } else if (e.code === 'KeyD' || e.code === 'KeyW') {
+            e.preventDefault();
+            triggerClimbInput(p1, 'CLIMB');
+          } else if (e.code === 'ArrowLeft') {
+            e.preventDefault();
+            triggerClimbInput(p2, 'TURN');
+          } else if (e.code === 'ArrowRight' || e.code === 'ArrowUp') {
+            e.preventDefault();
+            triggerClimbInput(p2, 'CLIMB');
+          }
+        }
+      });
+
+      document.getElementById('touch-btn-turn').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (GAME.mode === 'SOLO') triggerClimbInput(GAME.climbers[0], 'TURN');
+      });
+
+      document.getElementById('touch-btn-climb').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (GAME.mode === 'SOLO') triggerClimbInput(GAME.climbers[0], 'CLIMB');
+      });
+
+      // =======================================================================
+      // 8. 시뮬레이션 업데이트 & 캔버스 렌더링
+      // =======================================================================
+      function updateClimbers(dt) {
+        if (GAME.shakeTimer > 0) GAME.shakeTimer -= dt;
+
+        if (GAME.mode !== 'SOLO' && GAME.mode !== 'VERSUS') {
+          const bg = GAME.climbers[0];
+          if (bg) {
+            bg.camX += (bg.gridX * STAIR_DX - bg.camX) * dt * 8;
+            bg.camY += (-bg.gridY * STAIR_DY - bg.camY) * dt * 8;
+          }
+          return;
+        }
+
+        GAME.climbers.forEach((c) => {
+          for (let i = c.particles.length - 1; i >= 0; i--) {
+            const p = c.particles[i];
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vy += 320 * dt;
+            p.life -= dt;
+            if (p.life <= 0) c.particles.splice(i, 1);
+          }
+          for (let i = c.popups.length - 1; i >= 0; i--) {
+            const u = c.popups[i];
+            u.y += u.vy * dt;
+            u.life -= dt;
+            if (u.life <= 0) c.popups.splice(i, 1);
+          }
+
+          if (c.hopTimer > 0) c.hopTimer = Math.max(0, c.hopTimer - dt);
+
+          c.camX += (c.gridX * STAIR_DX - c.camX) * Math.min(1, dt * 16);
+          c.camY += (-c.gridY * STAIR_DY - c.camY) * Math.min(1, dt * 16);
+
+          if (c.alive && !c.finished) {
+            if (c.step > 0) {
+              const drain = c.isVersus ? 13 + c.step * 0.12 : 15 + Math.min(34, c.step * 0.085);
+              c.energy -= drain * dt;
+              if (c.energy <= 0) {
+                c.energy = 0;
+                beginFall(c, '시간 게이지가 모두 소진되었습니다!');
+              }
+            }
+          } else if (!c.alive) {
+            c.fallTimer -= dt;
+            c.fallVy += 1150 * dt;
+            c.fallDy += c.fallVy * dt;
+            c.fallDx += c.dir * 85 * dt;
+            c.fallAngle += c.dir * 6.5 * dt;
+
+            if (c.fallTimer <= 0) {
+              if (GAME.mode === 'SOLO') finishSoloGame(c);
+              else if (GAME.mode === 'VERSUS') evaluateVersusOutcome();
+            }
+          }
+        });
+
+        // 1인용 HUD 업데이트
+        if (GAME.mode === 'SOLO' && GAME.climbers[0]) {
+          const c = GAME.climbers[0];
+          document.getElementById('solo-step-value').textContent = c.step;
+          document.getElementById('header-coins').textContent = SAVE.coins + c.earnedCoins;
+
+          const comboEl = document.getElementById('solo-combo-badge');
+          if (c.combo >= 3) {
+            comboEl.textContent = `${c.combo} COMBO`;
+            comboEl.classList.remove('hidden');
+          } else {
+            comboEl.classList.add('hidden');
+          }
+
+          const pct = Math.max(0, Math.min(100, (c.energy / c.maxEnergy) * 100));
+          const fill = document.getElementById('solo-timer-fill');
+          fill.style.width = `${pct}%`;
+          if (pct < 28) {
+            fill.className = 'h-full rounded-full bg-gradient-to-r from-rose-600 to-red-400 transition-[width] duration-75';
+          } else if (pct < 55) {
+            fill.className = 'h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-[width] duration-75';
+          } else {
+            fill.className = 'h-full rounded-full bg-gradient-to-r from-emerald-400 via-lime-400 to-amber-300 transition-[width] duration-75';
+          }
+
+          const theme = resolveSkyTheme(c.step);
+          document.getElementById('solo-theme-badge').textContent = `${theme.name} 테마`;
+        }
+      }
+
+      function resolveSkyTheme(step) {
+        if (SAVE.preferredTheme !== 'auto') {
+          const found = SKY_THEMES.find(t => t.id === SAVE.preferredTheme);
+          if (found) return found;
+        }
+        const idx = Math.floor(step / 100) % SKY_THEMES.length;
+        return SKY_THEMES[idx];
+      }
+
+      function lerpRgb(a, b, t) {
+        return `rgb(${Math.round(a[0] + (b[0] - a[0]) * t)}, ${Math.round(a[1] + (b[1] - a[1]) * t)}, ${Math.round(a[2] + (b[2] - a[2]) * t)})`;
+      }
+
+      const STARS = Array.from({ length: 60 }, (_, i) => ({
+        rx: ((i * 73) % 100) / 100,
+        ry: ((i * 41) % 100) / 100,
+        size: 1.5 + (i % 3),
+        phase: i * 0.65
+      }));
+
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = window.innerWidth * dpr;
+        canvas.height = window.innerHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      function renderViewport(climber, vx, vy, vw, vh) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(vx, vy, vw, vh);
+        ctx.clip();
+
+        const currTheme = resolveSkyTheme(climber.step);
+        const currIdx = SKY_THEMES.findIndex(t => t.id === currTheme.id);
+        const nextTheme = SKY_THEMES[(currIdx + 1) % SKY_THEMES.length];
+
+        let topCol = `rgb(${currTheme.top.join(',')})`;
+        let botCol = `rgb(${currTheme.bottom.join(',')})`;
+        let blend = 0;
+
+        if (SAVE.preferredTheme === 'auto') {
+          const frac = (climber.step / 100) - Math.floor(climber.step / 100);
+          blend = frac > 0.82 ? (frac - 0.82) / 0.18 : 0;
+          topCol = lerpRgb(currTheme.top, nextTheme.top, blend);
+          botCol = lerpRgb(currTheme.bottom, nextTheme.bottom, blend);
+        }
+
+        const grad = ctx.createLinearGradient(vx, vy, vx, vy + vh);
+        grad.addColorStop(0, topCol);
+        grad.addColorStop(1, botCol);
+        ctx.fillStyle = grad;
+        ctx.fillRect(vx, vy, vw, vh);
+
+        // 밤/우주 테마 별빛
+        if (currTheme.stars || (nextTheme.stars && blend > 0.2)) {
+          ctx.save();
+          STARS.forEach((st) => {
+            const alpha = (currTheme.stars ? (1 - blend * (nextTheme.stars ? 0 : 1)) : blend) * (0.45 + 0.55 * Math.abs(Math.sin(performance.now() * 0.003 + st.phase)));
+            ctx.globalAlpha = Math.max(0, alpha);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(vx + st.rx * vw, vy + ((st.ry * vh + climber.step * 1.4) % vh), st.size, st.size);
+          });
+          ctx.restore();
+        }
+
+        let shakeX = 0, shakeY = 0;
+        if (GAME.shakeTimer > 0) {
+          shakeX = (Math.random() - 0.5) * GAME.shakeMag * 2;
+          shakeY = (Math.random() - 0.5) * GAME.shakeMag * 2;
+        }
+
+        const originX = vx + vw * 0.5 - climber.camX + shakeX;
+        const originY = vy + vh * 0.62 - climber.camY + shakeY;
+
+        ctx.save();
+        ctx.translate(originX, originY);
+
+        // 계단 렌더링
+        const startIdx = Math.max(0, climber.step - 14);
+        const endIdx = Math.min(climber.stairs.length - 1, climber.step + 26);
+        for (let i = startIdx; i <= endIdx; i++) {
+          const st = climber.stairs[i];
+          const sx = st.x * STAIR_DX - STAIR_W * 0.5;
+          const sy = -st.y * STAIR_DY;
+
+          ctx.fillStyle = currTheme.stairSide;
+          ctx.fillRect(sx, sy + 6, STAIR_W, STAIR_H);
+          ctx.fillStyle = currTheme.stairFront;
+          ctx.fillRect(sx, sy + 4, STAIR_W, STAIR_H - 4);
+          ctx.fillStyle = currTheme.stairTop;
+          ctx.fillRect(sx, sy, STAIR_W, 7);
+
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(sx, sy, STAIR_W, STAIR_H + 4);
+
+          if (i > 0 && i % 50 === 0) {
+            ctx.fillStyle = i % 100 === 0 ? '#f59e0b' : '#0284c7';
+            ctx.beginPath();
+            ctx.roundRect(sx + STAIR_W * 0.5 - 22, sy - 24, 44, 18, 5);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 11px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`${i}F`, sx + STAIR_W * 0.5, sy - 15);
+          }
+
+          if (st.coin && !st.collected) {
+            const cy = sy - 16 + Math.sin(performance.now() * 0.006 + i) * 3;
+            const cw = Math.max(3, Math.abs(Math.cos(performance.now() * 0.005 + i)) * 9);
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.ellipse(st.x * STAIR_DX, cy, cw, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = 1.8;
+            ctx.strokeStyle = '#b45309';
+            ctx.stroke();
+          }
+        }
+
+        // 파티클
+        climber.particles.forEach((p) => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life * 2);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
+          ctx.restore();
+        });
+
+        // 캐릭터
+        const cx = climber.gridX * STAIR_DX + climber.fallDx;
+        const cy = -climber.gridY * STAIR_DY + climber.fallDy;
+        const hop = climber.hopTimer > 0 ? Math.sin((climber.hopTimer / 0.12) * Math.PI) * 14 : 0;
+        drawSkinCharacter(ctx, climber.skinId, cx, cy, climber.dir, hop, climber.fallAngle, climber.step);
+
+        // 플로팅 텍스트
+        climber.popups.forEach((u) => {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, u.life * 1.6);
+          ctx.font = `900 ${Math.round(16 * u.scale)}px 'Black Han Sans', 'Inter', sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#0f172a';
+          ctx.fillText(u.text, u.x + 1.5, u.y + 1.5);
+          ctx.fillStyle = u.color;
+          ctx.fillText(u.text, u.x, u.y);
+          ctx.restore();
+        });
+
+        ctx.restore();
+
+        // 2인용 분할 화면 플레이어 미니 HUD
+        if (climber.isVersus) {
+          const isP1 = climber.id === 'p1';
+          const accent = isP1 ? '#f43f5e' : '#38bdf8';
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.beginPath();
+          ctx.roundRect(vx + 12, vy + 126, vw - 24, 54, 14);
+          ctx.fill();
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = accent;
+          ctx.font = '900 13px Inter, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(isP1 ? '1P (A / D·W)' : '2P (← / →·↑)', vx + 24, vy + 146);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = "900 21px 'Black Han Sans', sans-serif";
+          ctx.textAlign = 'right';
+          ctx.fillText(`${climber.step} / ${RACE_GOAL}F`, vx + vw - 24, vy + 149);
+
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(vx + 24, vy + 160, vw - 48, 8);
+          ctx.fillStyle = climber.energy < 30 ? '#ef4444' : '#10b981';
+          ctx.fillRect(vx + 24, vy + 160, (vw - 48) * (climber.energy / climber.maxEnergy), 8);
+        }
+
+        ctx.restore();
+      }
+
+      function renderScene() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        if (GAME.mode === 'VERSUS' && GAME.climbers.length === 2) {
+          const half = w * 0.5;
+          renderViewport(GAME.climbers[0], 0, 0, half, h);
+          renderViewport(GAME.climbers[1], half, 0, half, h);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(half - 3, 0, 6, h);
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(half - 1, 0, 2, h);
+        } else if (GAME.climbers[0]) {
+          renderViewport(GAME.climbers[0], 0, 0, w, h);
+        }
+      }
+
+      // =======================================================================
+      // 9. 로비 프리뷰 & 상점 UI 렌더링
+      // =======================================================================
+      function renderLobbySkins() {
+        const grid = document.getElementById('lobby-skin-grid');
+        grid.innerHTML = '';
+        const basicSkins = SKINS.slice(0, 4);
+        const currentSkin = SKINS.find(s => s.id === SAVE.selectedSkin) || SKINS[0];
+        document.getElementById('lobby-selected-skin-name').textContent = `${currentSkin.name}`;
+
+        basicSkins.forEach((sk) => {
+          const selected = SAVE.selectedSkin === sk.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `p-2 rounded-2xl border-2 flex flex-col items-center cursor-pointer transition ${
+            selected ? 'bg-emerald-500/20 border-emerald-400' : 'bg-slate-900 border-slate-800 hover:border-slate-600'
+          }`;
+
+          const cnv = document.createElement('canvas');
+          cnv.width = 56;
+          cnv.height = 64;
+          drawSkinCharacter(cnv.getContext('2d'), sk.id, 28, 58, 1, 0, 0, 0);
+
+          const lbl = document.createElement('span');
+          lbl.className = `text-[11px] font-black mt-0.5 ${selected ? 'text-white' : 'text-slate-300'}`;
+          lbl.textContent = sk.name;
+
+          btn.appendChild(cnv);
+          btn.appendChild(lbl);
+          btn.addEventListener('click', () => {
+            SAVE.selectedSkin = sk.id;
+            saveData();
+            renderLobbySkins();
+            if (GAME.climbers[0]) GAME.climbers[0].skinId = sk.id;
+            sound.playStep(8, false);
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      let activeShopTab = 'SKINS';
+      const shopModal = document.getElementById('shop-modal');
+      const shopFeedback = document.getElementById('shop-feedback');
+
+      function showShopMsg(text, ok = true) {
+        shopFeedback.textContent = text;
+        shopFeedback.className = `px-4 py-2 rounded-xl text-xs font-bold border ${
+          ok ? 'bg-emerald-950/80 border-emerald-500/50 text-emerald-200' : 'bg-rose-950/80 border-rose-500/50 text-rose-200'
+        }`;
+      }
+
+      function renderShop() {
+        syncHeaderStats();
+        const container = document.getElementById('shop-items-container');
+        container.innerHTML = '';
+        shopFeedback.classList.add('hidden');
+
+        const tabSkins = document.getElementById('tab-skins');
+        const tabThemes = document.getElementById('tab-themes');
+        if (activeShopTab === 'SKINS') {
+          tabSkins.className = 'flex-1 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs sm:text-sm cursor-pointer';
+          tabThemes.className = 'flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white font-black text-xs sm:text-sm cursor-pointer';
+
+          SKINS.forEach((sk) => {
+            const owned = SAVE.unlockedSkins.includes(sk.id);
+            const equipped = SAVE.selectedSkin === sk.id;
+            const card = document.createElement('div');
+            card.className = `p-3 rounded-2xl border flex items-center justify-between gap-3 ${
+              equipped ? 'bg-emerald-950/30 border-emerald-400' : 'bg-slate-950 border-slate-800'
+            }`;
+
+            const left = document.createElement('div');
+            left.className = 'flex items-center gap-3';
+            const cnv = document.createElement('canvas');
+            cnv.width = 52;
+            cnv.height = 60;
+            drawSkinCharacter(cnv.getContext('2d'), sk.id, 26, 54, 1, 0, 0, 0);
+
+            const info = document.createElement('div');
+            info.innerHTML = `<div class="text-sm font-black text-white">${sk.name}</div>
+              <div class="text-[11px] font-bold text-amber-300">${owned ? '보유 완료' : `🪙 ${sk.price} 코인`}</div>`;
+
+            left.appendChild(cnv);
+            left.appendChild(info);
+
+            const actBtn = document.createElement('button');
+            actBtn.type = 'button';
+            if (equipped) {
+              actBtn.textContent = '장착 중';
+              actBtn.className = 'px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black cursor-default';
+            } else if (owned) {
+              actBtn.textContent = '선택하기';
+              actBtn.className = 'px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-black cursor-pointer';
+              actBtn.addEventListener('click', () => {
+                SAVE.selectedSkin = sk.id;
+                saveData();
+                renderShop();
+                renderLobbySkins();
+                if (GAME.climbers[0]) GAME.climbers[0].skinId = sk.id;
+                sound.playStep(10, true);
+              });
+            } else {
+              const canAfford = SAVE.coins >= sk.price;
+              actBtn.textContent = `해금 (${sk.price}🪙)`;
+              actBtn.className = `px-3 py-2 rounded-xl text-xs font-black ${
+                canAfford ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer' : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+              }`;
+              actBtn.addEventListener('click', () => {
+                if (SAVE.coins < sk.price) {
+                  showShopMsg('코인이 부족합니다! 계단을 오르며 코인을 모아보세요.', false);
+                  return;
+                }
+                SAVE.coins -= sk.price;
+                SAVE.unlockedSkins.push(sk.id);
+                SAVE.selectedSkin = sk.id;
+                saveData();
+                renderShop();
+                renderLobbySkins();
+                sound.playFanfare(false);
+                showShopMsg(`${sk.name} 스킨을 해금하고 장착했습니다!`, true);
+              });
+            }
+
+            card.appendChild(left);
+            card.appendChild(actBtn);
+            container.appendChild(card);
+          });
+        } else {
+          tabThemes.className = 'flex-1 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs sm:text-sm cursor-pointer';
+          tabSkins.className = 'flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white font-black text-xs sm:text-sm cursor-pointer';
+
+          // 자동 순환 옵션 카드
+          const autoCard = document.createElement('div');
+          const autoSelected = SAVE.preferredTheme === 'auto';
+          autoCard.className = `p-3 rounded-2xl border flex items-center justify-between gap-2 ${
+            autoSelected ? 'bg-sky-950/40 border-sky-400' : 'bg-slate-950 border-slate-800'
+          }`;
+          autoCard.innerHTML = `<div><div class="text-sm font-black text-white">🌈 100계단 자동 순환</div><div class="text-[11px] text-slate-400">낮 → 노을 → 밤 → 우주</div></div>`;
+          const autoBtn = document.createElement('button');
+          autoBtn.type = 'button';
+          autoBtn.textContent = autoSelected ? '적용 중' : '선택';
+          autoBtn.className = `px-3 py-2 rounded-xl text-xs font-black cursor-pointer ${autoSelected ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-white'}`;
+          autoBtn.addEventListener('click', () => {
+            SAVE.preferredTheme = 'auto';
+            saveData();
+            renderShop();
+          });
+          autoCard.appendChild(autoBtn);
+          container.appendChild(autoCard);
+
+          SKY_THEMES.forEach((th) => {
+            const owned = SAVE.unlockedThemes.includes(th.id);
+            const active = SAVE.preferredTheme === th.id;
+            const card = document.createElement('div');
+            card.className = `p-3 rounded-2xl border flex items-center justify-between gap-2 ${
+              active ? 'bg-emerald-950/30 border-emerald-400' : 'bg-slate-950 border-slate-800'
+            }`;
+            card.innerHTML = `<div><div class="text-sm font-black text-white">${th.name}</div><div class="text-[11px] font-bold text-amber-300">${owned ? '해금됨' : `🪙 ${th.price} 코인`}</div></div>`;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            if (active) {
+              btn.textContent = '고정 중';
+              btn.className = 'px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black cursor-default';
+            } else if (owned) {
+              btn.textContent = '선택';
+              btn.className = 'px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-black cursor-pointer';
+              btn.addEventListener('click', () => {
+                SAVE.preferredTheme = th.id;
+                saveData();
+                renderShop();
+              });
+            } else {
+              const can = SAVE.coins >= th.price;
+              btn.textContent = `해금 (${th.price}🪙)`;
+              btn.className = `px-3 py-2 rounded-xl text-xs font-black ${can ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}`;
+              btn.addEventListener('click', () => {
+                if (SAVE.coins < th.price) {
+                  showShopMsg('코인이 부족합니다!', false);
+                  return;
+                }
+                SAVE.coins -= th.price;
+                SAVE.unlockedThemes.push(th.id);
+                SAVE.preferredTheme = th.id;
+                saveData();
+                renderShop();
+                sound.playFanfare(false);
+                showShopMsg(`${th.name} 테마를 해금했습니다!`, true);
+              });
+            }
+
+            card.appendChild(btn);
+            container.appendChild(card);
+          });
+        }
+      }
+
+      // =======================================================================
+      // 10. 이벤트 바인딩 & 메인 루프
+      // =======================================================================
+      document.getElementById('btn-logo-home').addEventListener('click', showLobbyMain);
+      document.getElementById('btn-go-lobby').addEventListener('click', showLobbyMain);
+      document.getElementById('btn-play-solo').addEventListener('click', startSoloMode);
+      document.getElementById('btn-play-versus').addEventListener('click', startVersusMode);
+      document.getElementById('btn-go-retry').addEventListener('click', () => {
+        if (GAME.lastMode === 'VERSUS') startVersusMode();
+        else startSoloMode();
+      });
+
+      document.getElementById('btn-open-shop').addEventListener('click', () => {
+        renderShop();
+        shopModal.classList.remove('hidden');
+        shopModal.classList.add('flex');
+      });
+      document.getElementById('btn-close-shop').addEventListener('click', () => {
+        shopModal.classList.add('hidden');
+        shopModal.classList.remove('flex');
+      });
+      document.getElementById('tab-skins').addEventListener('click', () => {
+        activeShopTab = 'SKINS';
+        renderShop();
+      });
+      document.getElementById('tab-themes').addEventListener('click', () => {
+        activeShopTab = 'THEMES';
+        renderShop();
+      });
+
+      document.getElementById('btn-sound-toggle').addEventListener('click', () => {
+        sound.muted = !sound.muted;
+        document.getElementById('sound-icon').textContent = sound.muted ? '🔇' : '🔊';
+      });
+
+      let prevTime = performance.now();
+      let lobbyAutoTimer = 0;
+
+      function loop(now) {
+        const dt = Math.min((now - prevTime) / 1000, 0.05);
+        prevTime = now;
+
+        // 로비 배경에서 캐릭터가 계단을 자동으로 오르는 생동감 연출
+        if (GAME.mode === 'LOBBY' && GAME.climbers[0]) {
+          lobbyAutoTimer += dt;
+          if (lobbyAutoTimer > 0.34) {
+            lobbyAutoTimer = 0;
+            const bg = GAME.climbers[0];
+            const nxt = bg.stairs[bg.step + 1];
+            if (nxt) {
+              bg.dir = nxt.dir;
+              bg.step += 1;
+              bg.gridX = nxt.x;
+              bg.gridY = nxt.y;
+              bg.hopTimer = 0.12;
+              generateStairsAhead(bg, 35);
+            }
+          }
+        }
+
+        updateClimbers(dt);
+        renderScene();
+        requestAnimationFrame(loop);
+      }
+
+      window.onload = function () {
+        loadSave();
+        showLobbyMain();
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
